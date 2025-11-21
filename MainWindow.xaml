@@ -6,7 +6,25 @@
         xmlns:local="clr-namespace:Count_Down_Timer"
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Label Name="mainLabel" FontSize="72">00:00:00</Label>
-    </StackPanel>
+    <Grid Margin="100">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBox Name="mainTextBox" FontSize="72" BorderThickness="0"></TextBox>
+        </StackPanel>
+        
+        <Grid Grid.Row="1" >
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Name="button1" Click="StartTimer" FontSize="72">Start</Button>
+            <Button Name="button2" Grid.Column="1" Click="StopTimer" FontSize="72">Stop</Button>
+            <Button Name="button3" Grid.Column="2" Click="IncrementTimer" FontSize="38">Increment</Button>
+        </Grid>
+    </Grid>
 </Window>

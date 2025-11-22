@@ -5,7 +5,70 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Count_Down_Timer"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="MainWindow" Height="450" Width="800"
+        ResizeMode="NoResize">
+
+    <Window.Resources>
+
+        <Style x:Key="Button_DefaultStyle" TargetType="Button">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Visibility" Value="Hidden"/>
+        </Style>
+        
+        <Style TargetType="Button" BasedOn="{StaticResource Button_DefaultStyle}"/>
+
+        <Style x:Key="StartButton" TargetType="Button" BasedOn="{StaticResource Button_DefaultStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static local:TimerState.Idle}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Setter Property="Grid.Column" Value="1"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        
+        <Style x:Key="ResetButton" TargetType="Button" BasedOn="{StaticResource Button_DefaultStyle}">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Setter Property="Grid.Column" Value="3"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static local:TimerState.Ringing}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Setter Property="Grid.ColumnSpan" Value="2"/>
+                    <Setter Property="Grid.Column" Value="1"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static local:TimerState.Idle}">
+                    <Setter Property="Visibility" Value="Hidden"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        
+        <Style x:Key="ContinueButton" TargetType="Button" BasedOn="{StaticResource Button_DefaultStyle}">
+            <Setter Property="Grid.Column" Value="1"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static local:TimerState.Paused}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PauseButton" TargetType="Button" BasedOn="{StaticResource Button_DefaultStyle}">
+            <Setter Property="Grid.Column" Value="1"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static local:TimerState.Running}">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="IncrementButton" TargetType="Button" BasedOn="{StaticResource Button_DefaultStyle}">
+            <Setter Property="Grid.Column" Value="2"/>
+            <Setter Property="Visibility" Value="Visible"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static local:TimerState.Ringing}">
+                    <Setter Property="Visibility" Value="Hidden"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+    </Window.Resources>
     <Grid Margin="100">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -13,7 +76,7 @@
         </Grid.RowDefinitions>
         
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBox Name="mainTextBox" FontSize="72" BorderThickness="0"></TextBox>
+            <TextBox Name="mainTextBox" FontSize="72" BorderThickness="0" >00:00:00</TextBox>
         </StackPanel>
         
         <Grid Grid.Row="1" >
@@ -21,10 +84,13 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button Name="button1" Click="StartTimer" FontSize="72">Start</Button>
-            <Button Name="button2" Grid.Column="1" Click="StopTimer" FontSize="72">Stop</Button>
-            <Button Name="button3" Grid.Column="2" Click="IncrementTimer" FontSize="38">Increment</Button>
+            <Button Name="Start" Style="{StaticResource StartButton}" Click="Click_StartButton">Start</Button>
+            <Button Name="Reset" Click="Click_ResetButton" Style="{StaticResource ResetButton}" >Reset</Button>
+            <Button Name="Pause" Click="Click_PauseButton" Style="{StaticResource PauseButton}">Pause</Button>
+            <Button Name="Continue"  Click="Click_ContinueButton" Style="{StaticResource ContinueButton}" >Continue</Button>
+            <Button Name="Increment" Click="Click_IncrementButton" Style="{StaticResource IncrementButton}">+1</Button>
         </Grid>
     </Grid>
 </Window>

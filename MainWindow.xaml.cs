@@ -10,62 +10,195 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using System.Diagnostics;
+using System.ComponentModel;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Count_Down_Timer
 {
     /// <summary>
     /// Interaction logic for MainWindow.xaml
     /// </summary>
-    public partial class MainWindow : Window
+    /// 
+    public enum TimerState : byte
     {
-        TimeSpan _duration = new TimeSpan();
-        public TimeSpan Duration { get { return _duration; } set { _duration = value; mainTextBox.Text = value.ToString(); }  }
-        DispatcherTimer Timer;
+        Idle = 0,
+        Running = 1,
+        Paused = 2,
+        Ringing = 3
+    }
+    public partial class MainWindow : Window, INotifyPropertyChanged
+    {
+
+
+        TimerState _state;
+        public TimerState State { 
+            get { return _state; }
+            set
+            {
+                if(value != _state)
+                {
+                    _state = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(State)));
+                }
+            }
+        }
+
+        TimeSpan _elapsedTime;
+        public TimeSpan ElapsedTime
+        {
+            get { return _elapsedTime; }
+        }
+        Timer timer = new();
         public MainWindow()
         {
             InitializeComponent();
-            mainTextBox.Text = Duration.ToString();
-            Timer = new DispatcherTimer();
-            Timer.Interval = TimeSpan.FromSeconds(1);
-            Timer.Tick += OnTimerTicked;
+            this.DataContext = this;
+            State = TimerState.Idle;
+            timer.PropertyChanged += Timer_OnPropertyChanged;
         }
 
-        void StartTimer(object? sender, RoutedEventArgs e)
+        public void Click_StartButton(object? sender, RoutedEventArgs e)
         {
             if (TimeSpan.TryParse(mainTextBox.Text, out TimeSpan result))
             {
-                Duration = result;
+                if (result > TimeSpan.Zero)
+                {
+                    timer.Duration = result;
+                    timer.StartTimer();
+                    State = TimerState.Running;
+                }
             }
-            if (Duration != TimeSpan.Zero)
+        }
+        public void Click_ResetButton(object? sender, RoutedEventArgs e)
+        {
+            timer.ResetTimer();
+            State = TimerState.Idle;
+        }
+        public void Click_ContinueButton(object? sender, RoutedEventArgs e)
+        {
+            timer.ContinueTimer();
+            State = TimerState.Running;
+        }
+        public void Click_PauseButton(object? sender, RoutedEventArgs e)
+        {
+            timer.PauseTimer();
+            State = TimerState.Paused;
+        }
+        public void Click_IncrementButton(object? sender, RoutedEventArgs e)
+        {
+            timer.IncrementTimer();
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        private void Timer_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if(e.PropertyName == nameof(timer.ElapsedTime))
             {
-                Timer.Start();
+                mainTextBox.Text = timer.ElapsedTime.ToString();
+            }
+            if(e.PropertyName == nameof(timer.IsRinging))
+            {
+                if (timer.IsRinging)
+                {
+                    State = TimerState.Ringing;
+                }
+                else
+                {
+                    State = TimerState.Idle;
+                }
             }
         }
-        void IncrementTimer(object? sender, RoutedEventArgs e)
-        {
-            Duration += TimeSpan.FromMinutes(1);
+    }
+
+
+    public class Timer : INotifyPropertyChanged
+    {
+        // To set the duration of the timer, use Duration property
+        TimeSpan _duration = new();
+        public TimeSpan Duration { get { return _duration; } set { _duration = value; ElapsedTime = value; } }
+
+
+        // elapsedTime is used internally so it can only return the value
+        TimeSpan _elapsedTime = new();
+        public TimeSpan ElapsedTime { 
+            get { return _elapsedTime; } 
+            private set
+            {
+                if(_elapsedTime != value)
+                {
+                    _elapsedTime = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ElapsedTime)));
+                }
+            }
         }
-        void StopTimer(object? sender, RoutedEventArgs e)
+
+        DispatcherTimer timer = new();
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public Timer()
         {
-            Timer.Stop();
-            Duration = TimeSpan.Zero;
+            timer.Interval = TimeSpan.FromSeconds(1);
+            timer.Tick += OnTimerTicked;
         }
-        void PauseTimer(object? sender, RoutedEventArgs e)
+
+        bool _isRinging = false;
+        //If timer has been started, use this property to see if the timer has finished.
+        //The timer can only be reset once it's ringing
+        public bool IsRinging{ 
+            get{ return _isRinging; }
+            private set 
+            {
+                if(_isRinging != value)
+                {
+                    _isRinging = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRinging)));
+                }
+            }
+
+        }
+
+        bool _isPaused = false;
+        public bool IsPaused { get{ return _isPaused; }  }
+        public void StartTimer()
         {
-            Timer.Stop();
+            if (ElapsedTime != TimeSpan.Zero || !_isRinging)
+            {
+                timer.Start();
+            }
         }
-        void ContinueTimer(object? sender, RoutedEventArgs e)
+        public void IncrementTimer()
         {
-            Timer.Stop();
+            if (!_isRinging)
+            {
+                ElapsedTime += TimeSpan.FromMinutes(1);
+            }
         }
-        
+        public void ResetTimer()
+        {
+            timer.Stop();
+            ElapsedTime = Duration;
+            IsRinging = false;
+        }
+        public void PauseTimer()
+        {
+            timer.Stop();
+            _isPaused = true;
+        }
+        public void ContinueTimer()
+        {
+            StartTimer();
+            _isPaused = false;
+        }
+
         void OnTimerTicked(object? sender, EventArgs e)
         {
-            Duration -= TimeSpan.FromSeconds(1);
-            mainTextBox.Text = Duration.ToString();
-            if(Duration < TimeSpan.Zero)
+            ElapsedTime -= TimeSpan.FromSeconds(1);
+            if (ElapsedTime <= TimeSpan.Zero)
             {
-                Timer.Stop();
+                timer.Stop();
+                IsRinging = true;
             }
         }
 

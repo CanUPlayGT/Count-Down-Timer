@@ -26,11 +26,14 @@ namespace Count_Down_Timer
         Paused = 2,
         Ringing = 3
     }
+
+    
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
 
 
         TimerState _state;
+        MediaPlayer mediaPlayer = new();
         public TimerState State { 
             get { return _state; }
             set
@@ -43,11 +46,6 @@ namespace Count_Down_Timer
             }
         }
 
-        TimeSpan _elapsedTime;
-        public TimeSpan ElapsedTime
-        {
-            get { return _elapsedTime; }
-        }
         Timer timer = new();
         public MainWindow()
         {
@@ -102,6 +100,9 @@ namespace Count_Down_Timer
                 if (timer.IsRinging)
                 {
                     State = TimerState.Ringing;
+                    Uri uri = new Uri(System.IO.Directory.GetCurrentDirectory() + @"\Sound\notification.mp3", UriKind.Absolute);
+                    mediaPlayer.Open(uri);
+                    mediaPlayer.Play();
                 }
                 else
                 {
